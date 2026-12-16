@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     // row means "not yours / not found" either way.
     const { data: conversation, error: convErr } = await supabase
       .from('conversations')
-      .select('id')
+      .select('id, contact:contacts!inner(channel)')
       .eq('id', conversationId)
       .maybeSingle()
     if (convErr) {
@@ -69,7 +69,9 @@ export async function POST(request: Request) {
         status: 400,
       })
     })
-    if (!config) {
+    const contact = Array.isArray(conversation.contact) ? conversation.contact[0] : conversation.contact
+    const channel = contact?.channel === 'instagram' ? 'instagram' : 'whatsapp'
+    if (!config || !(config.channels ?? ['whatsapp']).includes(channel)) {
       return NextResponse.json(
         {
           error: t('ai.notConfigured'),
@@ -103,6 +105,7 @@ export async function POST(request: Request) {
 
     const systemPrompt = buildSystemPrompt({
       userPrompt: config.systemPrompt,
+      channel,
       mode: 'draft',
       knowledge,
     })

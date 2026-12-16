@@ -14,6 +14,7 @@ export type AiProvider = 'openai' | 'anthropic' | 'openai_compatible'
  * (stored AES-256-GCM-encrypted at rest).
  */
 export interface AiConfig {
+  channels?: string[]
   provider: AiProvider
   model: string
   /** Base URL for OpenAI-compatible providers; null for native providers. */

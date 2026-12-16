@@ -1,5 +1,6 @@
 "use client";
 
+import { ChannelIcon } from "@/components/channel-icon";
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -28,7 +29,7 @@ import {
   PanelRightOpen,
   PanelRightClose,
 } from "lucide-react";
-import { format, isToday, isYesterday, differenceInHours } from "date-fns";
+import { format, isToday, isYesterday } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -188,6 +189,8 @@ export function MessageThread({
   contactPanelOpen,
   onToggleContactPanel,
 }: MessageThreadProps) {
+  const conversationId = conversation?.id;
+  const isDirect = contact?.channel === "instagram";
   const t = useTranslations("Inbox.messageThread");
   const locale = useLocale();
   const tTimer = useTranslations("Inbox.sessionTimer");
@@ -292,32 +295,18 @@ export function MessageThread({
     };
   }, [profilesVersion]);
 
-  // 24-hour session timer
+  // The presence clock also updates the session timer on idle threads.
   const sessionInfo = useMemo(() => {
-    if (!messages.length) return { expired: false, remaining: "" };
-
-    // Find last customer message
-    const lastCustomerMsg = [...messages]
-      .reverse()
-      .find((m) => m.sender_type === "customer");
-
-    if (!lastCustomerMsg) return { expired: true, remaining: tTimer("noCustomerMessages") };
-
-    const hoursSince = differenceInHours(new Date(), new Date(lastCustomerMsg.created_at));
-    const expired = hoursSince >= 24;
-
-    if (expired) {
-      return { expired: true, remaining: tTimer("expired") };
-    }
-
-    const hoursLeft = 24 - hoursSince;
-    const remaining =
-      hoursLeft >= 1
-        ? tTimer("xhRemaining", { hours: Math.floor(hoursLeft) })
-        : tTimer("xmRemaining", { minutes: Math.floor(hoursLeft * 60) });
-
-    return { expired, remaining };
-  }, [messages, tTimer]);
+    const last = messages.findLast(m => m.sender_type === "customer" && m.conversation_id === conversationId);
+    const timestamp = last?.created_at ?? conversation?.last_inbound_at;
+    if (!timestamp) return { expired: true, remaining: tTimer("noCustomerMessages") };
+    const minutes = Math.ceil((Date.parse(timestamp) + 86_400_000 - now) / 60_000);
+    if (!(minutes > 0)) return { expired: true, remaining: tTimer("expired") };
+    const remaining = minutes >= 60
+      ? tTimer("xhRemaining", { hours: Math.floor(minutes / 60) })
+      : tTimer("xmRemaining", { minutes });
+    return { expired: false, remaining };
+  }, [messages, conversationId, conversation?.last_inbound_at, now, tTimer]);
 
   // Store latest callback in a ref so fetchMessages doesn't need to
   // depend on `onMessagesLoaded` — otherwise parent re-renders cause
@@ -331,7 +320,6 @@ export function MessageThread({
     onMessagesLoadedRef.current = onMessagesLoaded;
   });
 
-  const conversationId = conversation?.id;
   const hasUnread = (conversation?.unread_count ?? 0) > 0;
   const hasOlderMessages =
     !!olderPages && olderPages.conversationId === conversationId && olderPages.hasOlder;
@@ -594,7 +582,7 @@ export function MessageThread({
       setReplyTo(null);
 
       try {
-        const res = await fetch("/api/whatsapp/send", {
+        const res = await fetch(isDirect ? "/api/instagram/send" : "/api/whatsapp/send", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -627,7 +615,7 @@ export function MessageThread({
         onUpdateMessage(tempId, { status: "failed" });
       }
     },
-    [conversation, onNewMessage, onUpdateMessage, t]
+    [conversation, isDirect, onNewMessage, onUpdateMessage, t]
   );
 
   const handleSendMedia = useCallback(
@@ -1032,7 +1020,7 @@ export function MessageThread({
           <div className="min-w-0">
             <h2 className="truncate text-sm font-semibold text-foreground">{displayName}</h2>
             <p className="truncate text-xs text-muted-foreground">
-              {contactHandle(contact)}
+              <ChannelIcon channel={contact.channel} /> {contactHandle(contact)}
             </p>
           </div>
           {/* Session timer badge — hidden on the narrowest phones so
@@ -1250,6 +1238,7 @@ export function MessageThread({
                     };
                     return (
                       <MessageActions
+                        copyOnly={isDirect}
                         key={msg.id}
                         message={msg}
                         onReply={() => handleStartReply(msg)}
@@ -1283,6 +1272,7 @@ export function MessageThread({
           after a handoff. Renders nothing unless the account has
           auto-reply configured. */}
       <AiThreadBanner
+        channel={contact.channel}
         conversationId={conversation.id}
         disabled={conversation.ai_autoreply_disabled ?? false}
         handoffSummary={conversation.ai_handoff_summary}
@@ -1297,13 +1287,15 @@ export function MessageThread({
 
       {/* Composer */}
       <MessageComposer
+        key={conversation.id}
+        isDirect={isDirect}
         conversationId={conversation.id}
         sessionExpired={sessionInfo.expired}
         onSend={handleSend}
         onSendMedia={handleSendMedia}
         onSendInteractive={handleSendInteractive}
         onOpenTemplates={handleOpenTemplates}
-        replyTo={replyTo}
+        replyTo={isDirect ? null : replyTo}
         onClearReply={() => setReplyTo(null)}
       />
 

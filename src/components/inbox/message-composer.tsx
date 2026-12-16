@@ -110,6 +110,7 @@ interface MediaDraft {
 }
 
 interface MessageComposerProps {
+  isDirect?: boolean;
   conversationId: string;
   sessionExpired: boolean;
   onSend: (text: string, replyToId?: string) => void;
@@ -133,6 +134,7 @@ const OPUS_ENCODER_PATH = "/opus/encoderWorker.min.js";
 
 export function MessageComposer({
   conversationId,
+  isDirect,
   sessionExpired,
   onSend,
   onSendMedia,
@@ -141,6 +143,7 @@ export function MessageComposer({
   replyTo,
   onClearReply,
 }: MessageComposerProps) {
+  const direct = useTranslations("Direct");
   const t = useTranslations("Inbox.composer");
   const tGate = useTranslations("GatedButton");
 
@@ -239,6 +242,10 @@ export function MessageComposer({
     const trimmed = text.trim();
     if (!trimmed || sending || sessionExpired) return;
 
+    if (isDirect && new TextEncoder().encode(trimmed).length > 1000) {
+      toast.error(direct("length"));
+      return;
+    }
     setSending(true);
     try {
       onSend(trimmed, replyTo?.id);
@@ -249,7 +256,7 @@ export function MessageComposer({
     } finally {
       setSending(false);
     }
-  }, [text, sending, sessionExpired, onSend, replyTo?.id]);
+  }, [text, sending, sessionExpired, onSend, replyTo?.id, isDirect, direct]);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -566,9 +573,9 @@ export function MessageComposer({
       {sessionExpired && (
         <div className="mb-2 flex items-center justify-between rounded-lg bg-amber-500/10 px-3 py-2">
           <p className="text-xs text-amber-400">
-            {t("sessionExpiredHint")}
+            {isDirect ? direct("window") : t("sessionExpiredHint")}
           </p>
-          <Button
+          {!isDirect && <Button
             variant="ghost"
             size="sm"
             className="h-7 text-xs text-amber-400 hover:text-amber-300"
@@ -576,7 +583,7 @@ export function MessageComposer({
           >
             <LayoutTemplate className="mr-1 h-3 w-3" />
             {t("templates")}
-          </Button>
+          </Button>}
         </div>
       )}
 
@@ -651,6 +658,7 @@ export function MessageComposer({
               below the textarea (basis-full + order-2) so the input gets
               the full width; on sm+ it sits inline before the textarea. */}
           <div className="order-2 flex basis-full items-end gap-2 sm:order-1 sm:basis-auto">
+          {!isDirect && <>
           {/* Attach menu — photo / video / document / voice. */}
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -729,6 +737,7 @@ export function MessageComposer({
           >
             <LayoutTemplate className="h-4 w-4" />
           </GatedButton>
+          </>}
 
           <GatedButton
             variant="ghost"
@@ -757,7 +766,7 @@ export function MessageComposer({
               readOnly
                 ? t("readOnlyPlaceholder")
                 : sessionExpired
-                  ? t("sessionExpiredPlaceholder")
+                  ? (isDirect ? direct("window") : t("sessionExpiredPlaceholder"))
                   : t("typeMessagePlaceholder")
             }
             disabled={sessionExpired || readOnly}

@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { fetchAiAccountStatus } from "@/lib/ai/account-status-cache";
 
 interface AiThreadBannerProps {
+  channel?: string;
   conversationId: string;
   /** `conversations.ai_autoreply_disabled` — bot paused on this thread. */
   disabled: boolean;
@@ -37,6 +38,7 @@ interface AiThreadBannerProps {
  * the bot is active but a human already owns the thread (nothing to do).
  */
 export function AiThreadBanner({
+  channel = "whatsapp",
   conversationId,
   disabled,
   handoffSummary,
@@ -57,11 +59,11 @@ export function AiThreadBanner({
   useEffect(() => {
     if (!accountId) return;
     let alive = true;
-    fetchAiAccountStatus(accountId).then((s) => alive && setAutoReplyOn(s.autoReplyOn));
+    fetchAiAccountStatus(accountId).then((s) => alive && setAutoReplyOn(s.autoReplyOn && (s.channels ?? ["whatsapp"]).includes(channel)));
     return () => {
       alive = false;
     };
-  }, [accountId]);
+  }, [accountId, channel]);
 
   const toggle = useCallback(
     async (paused: boolean) => {

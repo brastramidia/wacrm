@@ -1,3 +1,4 @@
+import { hasOpenWindow } from '@/lib/conversations/window';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   phoneVariants,
@@ -30,7 +31,7 @@ export interface EngineRecipient {
  */
 export async function resolveEngineRecipient(
   db: SupabaseClient,
-  args: { accountId: string; conversationId: string; contactId: string }
+  args: { accountId: string; conversationId: string; contactId: string; kind?: string }
 ): Promise<EngineRecipient> {
   // Service-role client bypasses RLS: scope by account_id (migration 017)
   // so nobody can send to another tenant's contact.
@@ -45,7 +46,7 @@ export async function resolveEngineRecipient(
   }
 
   // Same for the conversation (GHSA-m4fx-g6pr-hrw8).
-  await assertConversationInAccount(db, args.conversationId, args.accountId);
+  await assertConversationInAccount(db, args.conversationId, args.accountId, args.contactId);
 
   // Phone number, or the business-scoped user ID if Meta gave none (#519).
   const sendTarget = resolveContactSendTarget(contact);
@@ -53,6 +54,9 @@ export async function resolveEngineRecipient(
     throw new Error(
       t('send.noWhatsAppAddress', { phone: contact.phone || t('send.none') })
     );
+  }
+  if (args.kind !== 'template' && !(await hasOpenWindow(db, args.conversationId))) {
+    throw new Error(getT('Direct')('window'));
   }
   return { contact, sendTarget };
 }

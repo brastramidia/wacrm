@@ -204,7 +204,7 @@ export function ContactDetailView({
   }
 
   async function saveDetails() {
-    if (!contactId || !editPhone.trim()) {
+    if (!contactId || (!contact?.instagram_id && !editPhone.trim())) {
       toast.error(t('toastPhoneRequired'));
       return;
     }
@@ -432,7 +432,7 @@ export function ContactDetailView({
                   />
                 </div>
               </div>
-              <div className="mt-3">
+              {!contact.instagram_id && <div className="mt-3">
                 <Button
                   size="sm"
                   onClick={() => setTemplatePickerOpen(true)}
@@ -446,7 +446,7 @@ export function ContactDetailView({
                   )}
                   {t('sendTemplateBtn')}
                 </Button>
-              </div>
+              </div>}
             </SheetHeader>
 
             {/* Tabs */}
@@ -500,6 +500,7 @@ export function ContactDetailView({
                       {t('phone')} <span className="text-red-400">*</span>
                     </Label>
                     <Input
+                      disabled={!!contact.instagram_id}
                       value={editPhone}
                       onChange={(e) => setEditPhone(e.target.value)}
                       className="bg-muted border-border text-foreground h-8 text-sm"

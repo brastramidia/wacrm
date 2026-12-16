@@ -34,12 +34,14 @@ export async function assertConversationInAccount(
   db: SupabaseClient,
   conversationId: string,
   accountId: string,
+  contactId: string,
 ): Promise<void> {
   const { data, error } = await db
     .from('conversations')
     .select('id')
     .eq('id', conversationId)
     .eq('account_id', accountId)
+    .eq('contact_id', contactId)
     .maybeSingle()
   if (error) {
     throw new Error(t('send.conversationLookupFailed', { message: error.message }))

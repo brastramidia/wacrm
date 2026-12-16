@@ -1,5 +1,6 @@
 "use client";
 
+import { ChannelIcon } from "@/components/channel-icon";
 import type { Deal, PipelineStage } from "@/types";
 import { Calendar, Check, X } from "lucide-react";
 import { formatCurrency } from "@/lib/currency";
@@ -78,6 +79,9 @@ export function DealCard({ deal, stage, onEdit, isOverlay }: DealCardProps) {
         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-foreground">
           {initials(deal.contact?.name, deal.contact?.phone)}
         </span>
+        {(deal.origin_channel || deal.contact?.channel) && (
+          <ChannelIcon channel={deal.origin_channel ?? deal.contact?.channel} />
+        )}
         <span className="truncate text-xs text-muted-foreground">{contactLabel}</span>
       </div>
 

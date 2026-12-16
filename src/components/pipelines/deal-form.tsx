@@ -321,7 +321,7 @@ export function DealForm({
                 <option value="">{t("selectContact")}</option>
                 {contactOptions.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name || c.phone}
+                    {c.name || c.phone}{c.channel === "instagram" ? " · Instagram" : ""}
                   </option>
                 ))}
               </select>

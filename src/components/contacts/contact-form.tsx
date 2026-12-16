@@ -126,7 +126,7 @@ export function ContactForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
-    if (!phone.trim()) {
+    if (!contact?.instagram_id && !phone.trim()) {
       toast.error(t('phoneRequired'));
       return;
     }
@@ -266,6 +266,7 @@ export function ContactForm({
               {t('phoneLabel')} <span className="text-red-400">*</span>
             </Label>
             <Input
+              disabled={!!contact?.instagram_id}
               id="cf-phone"
               value={phone}
               onChange={(e) => {

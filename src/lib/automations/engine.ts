@@ -36,6 +36,7 @@ const tErr = getT('LibErrors.engine')
 // ------------------------------------------------------------
 
 export interface AutomationContext {
+  channel?: 'instagram' | 'whatsapp'
   /** Raw message text, for keyword_match + message_content conditions. */
   message_text?: string
   /** Conversation the event belongs to, if any. */
@@ -81,10 +82,12 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
     // contact, verify it actually belongs to this account. A foreign or
     // forged id is refused silently — callers are fire-and-forget, and a
     // distinct error would leak whether a given contact UUID exists.
+    // Derive the channel from the tenant-scoped contact, never the manual trigger body.
+    let channel: 'instagram' | 'whatsapp' = 'whatsapp'
     if (input.contactId) {
       const { data: owned, error: ownErr } = await db
         .from('contacts')
-        .select('id')
+        .select('id, channel')
         .eq('id', input.contactId)
         .eq('account_id', input.accountId)
         .maybeSingle()
@@ -92,11 +95,14 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
         console.error('[automations] contact ownership check failed:', ownErr)
         return
       }
+      if (owned?.channel === 'instagram') channel = 'instagram'
       if (!owned) {
         console.warn('[automations] contact not in account, refusing dispatch', input.contactId)
         return
       }
     }
+
+    input = { ...input, context: { ...input.context, channel } }
 
     // Same argument for `context.conversation_id` (GHSA-m4fx-g6pr-hrw8).
     // It rides in on the same caller-supplied body, and every send step
@@ -107,7 +113,7 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
     if (input.context?.conversation_id) {
       const { data: conv, error: convErr } = await db
         .from('conversations')
-        .select('id')
+        .select('id, contact_id')
         .eq('id', input.context.conversation_id)
         .eq('account_id', input.accountId)
         .maybeSingle()
@@ -115,7 +121,7 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
         console.error('[automations] conversation ownership check failed:', convErr)
         return
       }
-      if (!conv) {
+      if (!conv || (conv.contact_id && input.contactId && conv.contact_id !== input.contactId)) {
         console.warn(
           '[automations] conversation not in account, refusing dispatch',
           input.context.conversation_id,
@@ -767,6 +773,9 @@ async function parkForReply(step: AutomationStep, args: ExecuteArgs): Promise<vo
 async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string> {
   const db = supabaseAdmin()
 
+  if (args.context.channel === 'instagram' && ['send_buttons','send_list','send_template'].includes(step.step_type)) {
+    throw new Error('Instagram Direct: text only')
+  }
   switch (step.step_type) {
     case 'send_message': {
       const cfg = step.step_config as SendMessageStepConfig
@@ -774,6 +783,12 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
       const text = interpolate(cfg.text, args)
       if (!text.trim()) throw new Error(tErr('emptyText'))
       const conversationId = await resolveConversationId(args)
+      if (args.context.channel === 'instagram') {
+        const { sendDirect } = await import('@/lib/instagram/messages')
+        await sendDirect({ accountId: args.automation.account_id, conversationId,
+          userId: args.automation.user_id, contactId: args.contactId, text, bot: true })
+        return 'Instagram Direct'
+      }
       const { whatsapp_message_id } = await engineSendText({
         accountId: args.automation.account_id,
         userId: args.automation.user_id,
@@ -1120,6 +1135,8 @@ export function matchesWholeWord(
 }
 
 export function triggerMatches(automation: Automation, ctx: AutomationContext | undefined): boolean {
+  const target = (automation.trigger_config as {channel?: string} | null)?.channel ?? 'whatsapp'
+  if (target !== 'all' && target !== (ctx?.channel ?? 'whatsapp')) return false
   if (automation.trigger_type === 'keyword_match') {
     const cfg = automation.trigger_config as KeywordMatchTriggerConfig
     if (!cfg?.keywords || cfg.keywords.length === 0) return false
@@ -1161,6 +1178,8 @@ export function triggerMatches(automation: Automation, ctx: AutomationContext | 
 async function evaluateCondition(cfg: ConditionStepConfig, args: ExecuteArgs): Promise<boolean> {
   const db = supabaseAdmin()
   switch (cfg.subject) {
+    case 'channel':
+      return (args.context.channel ?? 'whatsapp') === cfg.operand
     case 'tag_presence': {
       if (!args.contactId || !cfg.operand) return false
       // contact_tags has no account_id column (its RLS keys off the parent

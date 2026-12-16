@@ -169,10 +169,13 @@ export function isPlaceholderContactName(contact: {
  * recognise this person.
  */
 export function contactHandle(contact: {
+  instagram_id?: string | null
+  instagram_username?: string | null
   phone?: string | null
   wa_username?: string | null
   wa_user_id?: string | null
 }): string {
+  if (contact.instagram_id) return contact.instagram_username ? "@"+contact.instagram_username : contact.instagram_id
   if (contact.phone?.trim()) return contact.phone
   if (contact.wa_username?.trim()) return `@${contact.wa_username.trim()}`
   return contact.wa_user_id?.trim() ?? ''

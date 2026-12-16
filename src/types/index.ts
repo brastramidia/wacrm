@@ -97,7 +97,13 @@ export interface AccountInvitation {
   accepted_by_user_id: string | null;
 }
 
+export type Channel = 'whatsapp' | 'instagram';
+
 export interface Contact {
+  channel?: Channel;
+  instagram_id?: string | null;
+  instagram_account_id?: string | null;
+  instagram_username?: string | null;
   id: string;
   user_id: string;
   account_id: string;
@@ -392,6 +398,7 @@ export interface PipelineStage {
 export type DealStatus = 'open' | 'won' | 'lost';
 
 export interface Deal {
+  origin_channel?: Channel | null;
   id: string;
   user_id: string;
   pipeline_id: string;
@@ -608,6 +615,7 @@ export interface WaitStepConfig {
 }
 
 export type ConditionSubject =
+  | 'channel'
   | 'contact_field'
   | 'tag_presence'
   | 'message_content'

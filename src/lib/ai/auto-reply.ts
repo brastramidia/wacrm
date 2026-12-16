@@ -15,6 +15,7 @@ import { sendTypingIndicator } from '@/lib/whatsapp/meta-api'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 
 interface DispatchArgs {
+  channel?: 'whatsapp' | 'instagram'
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
   accountId: string
   conversationId: string
@@ -62,7 +63,8 @@ export async function dispatchInboundToAiReply(
     const db = supabaseAdmin()
 
     const config = await loadAiConfig(db, accountId)
-    if (!config || !config.autoReplyEnabled) return
+    const channel = args.channel ?? 'whatsapp'
+    if (!config?.autoReplyEnabled || !(config.channels ?? ['whatsapp']).includes(channel)) return
 
     // Deterministic, user-configured responders win over the LLM — the
     // caller already excludes messages a Flow consumed. Message-level
@@ -72,14 +74,17 @@ export async function dispatchInboundToAiReply(
     // avoid double-texting the customer. (Relationship triggers like
     // `first_inbound_message` don't count — they're not per-message
     // auto-responders.)
-    const { data: autoResponders } = await db
+    const { data: autoResponders, error: responderError } = await db
       .from('automations')
-      .select('id')
+      .select('id, trigger_config')
       .eq('account_id', accountId)
       .eq('is_active', true)
       .in('trigger_type', ['new_message_received', 'keyword_match'])
-      .limit(1)
-    if (autoResponders && autoResponders.length > 0) return
+      .limit(1000)
+    if (responderError || autoResponders?.some(row => {
+      const target = row.trigger_config?.channel ?? 'whatsapp'
+      return target === 'all' || target === channel
+    })) return
 
     const { data: conv, error: convErr } = await db
       .from('conversations')
@@ -118,7 +123,7 @@ export async function dispatchInboundToAiReply(
     // 25 s or when our reply lands, whichever is first, so there's
     // nothing to undo on the handoff / no-text path. Strictly
     // best-effort: a failed indicator must never cost us the reply.
-    if (inboundMessageId) {
+    if (inboundMessageId && channel === 'whatsapp') {
       await showTypingIndicator(db, accountId, inboundMessageId)
     }
 
@@ -132,6 +137,7 @@ export async function dispatchInboundToAiReply(
 
     const systemPrompt = buildSystemPrompt({
       userPrompt: config.systemPrompt,
+      channel,
       mode: 'auto_reply',
       knowledge,
     })
@@ -156,7 +162,7 @@ export async function dispatchInboundToAiReply(
       usage,
     })
 
-    if (handoff || !text) {
+    if (handoff || !text || (channel === 'instagram' && Buffer.byteLength(text) > 1000)) {
       // The model can't (or shouldn't) answer — stop auto-replying on
       // this thread and hand it to a human. We (a) pause the bot here
       // (sticky until re-enabled), (b) route the conversation to the
@@ -213,6 +219,11 @@ export async function dispatchInboundToAiReply(
     }
     if (claimed !== true) return
 
+    if (channel === 'instagram') {
+      const { sendDirect } = await import('@/lib/instagram/messages')
+      await sendDirect({ accountId, userId: configOwnerUserId, conversationId, contactId, text, bot: true, ai: true })
+      return
+    }
     await engineSendText({
       accountId,
       userId: configOwnerUserId,

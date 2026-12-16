@@ -35,7 +35,7 @@ export async function GET() {
       // `api_key` is selected only to derive `has_key` — it is stripped
       // out below and never returned to the client.
       .select(
-        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key',
+        'channels, provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key',
       )
       .eq('account_id', accountId)
       .maybeSingle()
@@ -96,6 +96,10 @@ export async function POST(request: Request) {
       typeof body.system_prompt === 'string' && body.system_prompt.trim()
         ? body.system_prompt.trim()
         : null
+    if (body.channels !== undefined && (!Array.isArray(body.channels) ||
+      body.channels.some((channel: unknown) => channel !== 'whatsapp' && channel !== 'instagram'))) {
+      return bad(t('common.invalidRequestBody'))
+    }
     const isActive = body.is_active === true
     const autoReplyEnabled = body.auto_reply_enabled === true
 
@@ -228,6 +232,7 @@ export async function POST(request: Request) {
       model,
       base_url: baseUrl,
       system_prompt: systemPrompt,
+      ...(body.channels !== undefined && { channels: [...new Set(body.channels)] }),
       is_active: isActive,
       auto_reply_enabled: autoReplyEnabled,
       auto_reply_max_per_conversation: maxPer,

@@ -1,5 +1,6 @@
 'use client';
 
+import { ChannelIcon } from "@/components/channel-icon";
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { toast } from 'sonner';
@@ -640,7 +641,9 @@ export default function ContactsPage() {
                     {contact.name || <span className="text-muted-foreground italic">{t('unnamed')}</span>}
                   </TableCell>
                   <TableCell className="text-muted-foreground font-mono text-xs">
-                    {contact.phone}
+                    <ChannelIcon channel={contact.channel} /> {contact.instagram_id
+                      ? contact.instagram_username ? '@' + contact.instagram_username : contact.instagram_id
+                      : contact.phone}
                   </TableCell>
                   <TableCell className="text-muted-foreground hidden md:table-cell text-sm">
                     {contact.email || <span className="text-muted-foreground">-</span>}

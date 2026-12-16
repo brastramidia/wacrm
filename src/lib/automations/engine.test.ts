@@ -475,6 +475,17 @@ function customStep(field: string, value: string) {
   };
 }
 
+it("keeps old triggers on WhatsApp and supports Direct or both channels", () => {
+  const rule = { trigger_type: "new_message_received", trigger_config: {} } as Automation;
+  expect(triggerMatches(rule, {channel:"instagram"})).toBe(false);
+  rule.trigger_config = {channel:"instagram"};
+  expect(triggerMatches(rule, {channel:"instagram"})).toBe(true);
+  expect(triggerMatches(rule, {})).toBe(false);
+  rule.trigger_config = {channel:"all"};
+  expect(triggerMatches(rule, {})).toBe(true);
+  expect(triggerMatches(rule, {channel:"instagram"})).toBe(true);
+});
+
 describe("triggerMatches — interactive_reply", () => {
   function automation(reply_ids: string[]): Automation {
     return {

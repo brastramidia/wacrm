@@ -1,5 +1,6 @@
 "use client";
 
+import { ChannelIcon } from "@/components/channel-icon";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -60,6 +61,8 @@ export function ConversationList({
 }: ConversationListProps) {
   const t = useTranslations("Inbox.conversationList");
   const tGate = useTranslations("GatedButton");
+  const direct = useTranslations("Direct");
+  const [channel, setChannel] = useState("all");
   const canSend = useCan("send-messages");
   
   const FILTER_OPTIONS: { label: string; value: InboxFilter }[] = useMemo(() => [
@@ -177,6 +180,8 @@ export function ConversationList({
   const filtered = useMemo(() => {
     let result = applyInboxFilter(conversations, filter, now);
 
+    if (channel !== "all") result = result.filter(c => (c.contact?.channel ?? "whatsapp") === channel);
+
     // Contact-based filters (tags via OR logic, exact company match).
     if (selectedTagIds.length > 0 || selectedCompany !== null) {
       result = result.filter((c) =>
@@ -193,12 +198,12 @@ export function ConversationList({
         const name = c.contact?.name?.toLowerCase() ?? "";
         const phone = c.contact?.phone?.toLowerCase() ?? "";
         const lastMsg = c.last_message_text?.toLowerCase() ?? "";
-        return name.includes(q) || phone.includes(q) || lastMsg.includes(q);
+        return name.includes(q) || c.contact?.instagram_username?.toLowerCase().includes(q) || phone.includes(q) || lastMsg.includes(q);
       });
     }
 
     return result;
-  }, [conversations, filter, now, search, selectedTagIds, selectedCompany]);
+  }, [conversations, channel, filter, now, search, selectedTagIds, selectedCompany]);
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
@@ -262,6 +267,16 @@ export function ConversationList({
           )}
         </div>
 
+        <div className="flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label={direct("channels")}>
+          {["all", "whatsapp", "instagram"].map(value => (
+            <button key={value} type="button" aria-pressed={channel === value}
+              onClick={() => setChannel(value)}
+              className={cn("flex-1 rounded-md px-1 py-1.5 text-xs font-medium",
+                channel === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+              {value === "all" ? direct("all") : value === "whatsapp" ? "WhatsApp" : "Instagram"}
+            </button>
+          ))}
+        </div>
         <div className="flex flex-wrap items-center gap-1">
           <DropdownMenu>
             <DropdownMenuTrigger className="inline-flex items-center justify-center h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground rounded-md hover:bg-muted">
@@ -503,7 +518,7 @@ function ConversationItem({
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <span className="truncate text-sm font-medium text-foreground">
-            {displayName}
+            <ChannelIcon channel={contact?.channel} /> {displayName}
           </span>
           <span className="shrink-0 text-[10px] text-muted-foreground">{timeAgo}</span>
         </div>

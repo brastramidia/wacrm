@@ -18,6 +18,7 @@ import { useTranslations } from "next-intl";
 const QUICK_EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
 interface MessageActionsProps {
+  copyOnly?: boolean;
   message: Message;
   onReply: () => void;
   onReact: (emoji: string) => void;
@@ -30,6 +31,7 @@ interface MessageActionsProps {
  * the bubble's render path is unaffected when the toolbar isn't visible.
  */
 export function MessageActions({
+  copyOnly,
   message,
   onReply,
   onReact,
@@ -116,6 +118,7 @@ export function MessageActions({
           isAgent ? "right-3" : "left-3",
         )}
       >
+        {!copyOnly && <>
         <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
           <PopoverTrigger
             className="flex h-5 w-5 items-center justify-center rounded-full text-popover-foreground hover:bg-muted hover:text-foreground"
@@ -148,6 +151,7 @@ export function MessageActions({
         >
           <CornerUpLeft className="h-3.5 w-3.5" />
         </button>
+        </>}
         <button
           type="button"
           onClick={handleCopy}

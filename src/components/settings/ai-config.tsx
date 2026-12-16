@@ -73,6 +73,8 @@ export function AiConfig() {
   const [hasStoredEmbeddingsKey, setHasStoredEmbeddingsKey] = useState(false);
   const [systemPrompt, setSystemPrompt] = useState('');
   const [isActive, setIsActive] = useState(false);
+  const direct = useTranslations('Direct');
+  const [channels, setChannels] = useState<string[]>(['whatsapp']);
   const [autoReplyEnabled, setAutoReplyEnabled] = useState(false);
   const [maxPerConversation, setMaxPerConversation] = useState(3);
   // Empty string = leave unassigned (shared queue).
@@ -101,6 +103,7 @@ export function AiConfig() {
         setBaseUrl(data.base_url ?? '');
         setSystemPrompt(data.system_prompt ?? '');
         setIsActive(data.is_active);
+        setChannels(data.channels ?? ['whatsapp']);
         setAutoReplyEnabled(data.auto_reply_enabled);
         setMaxPerConversation(data.auto_reply_max_per_conversation ?? 3);
         setHandoffAgentId(data.handoff_agent_id ?? '');
@@ -154,6 +157,7 @@ export function AiConfig() {
     embeddings_api_key: embeddingsKeyPayload(),
     system_prompt: systemPrompt.trim() || null,
     is_active: isActive,
+    channels,
     auto_reply_enabled: autoReplyEnabled,
     auto_reply_max_per_conversation: maxPerConversation,
     handoff_agent_id: handoffAgentId || null,
@@ -233,6 +237,7 @@ export function AiConfig() {
         setEmbeddingsKey('');
         setEmbeddingsKeyEdited(false);
         setIsActive(false);
+        setChannels(['whatsapp']);
         setAutoReplyEnabled(false);
         setSystemPrompt('');
         setHandoffAgentId('');
@@ -425,6 +430,16 @@ export function AiConfig() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
+              <fieldset className="mb-4 flex flex-wrap gap-4 text-sm" disabled={disabled}>
+                <legend className="mb-2 font-medium">{direct('channels')}</legend>
+                {['whatsapp','instagram'].map(channel => (
+                  <label key={channel} className="flex items-center gap-2">
+                    <input type="checkbox" checked={channels.includes(channel)}
+                      onChange={e => setChannels(e.target.checked ? [...channels,channel] : channels.filter(c => c !== channel))} />
+                    {channel === 'instagram' ? 'Instagram Direct' : 'WhatsApp'}
+                  </label>
+                ))}
+              </fieldset>
               <Label htmlFor="ai-prompt">{t('businessContext')}</Label>
               <Textarea
                 id="ai-prompt"

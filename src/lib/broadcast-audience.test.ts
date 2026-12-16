@@ -155,6 +155,12 @@ function mixedCountryContacts(perCountry: number): Row[] {
   ]);
 }
 
+it('excludes Instagram contacts from WhatsApp audience counts and sends', async () => {
+  const { db } = cappedPostgrest({contacts:[...contacts(2), {id:'ig',channel:'instagram',phone:''}]})
+  expect(await countAudience(db, {type:'all'})).toBe(2)
+  expect(await resolveAudienceContacts(db,{type:'all'},noCsv)).toHaveLength(2)
+})
+
 describe('country audience filter', () => {
   const all = mixedCountryContacts(700);
   const inIndia = all.filter((c) => String(c.phone).startsWith('+91'));
@@ -407,7 +413,7 @@ describe('resolveAudienceContacts', () => {
     const db = {
       from: () => {
         const b: Record<string, unknown> = {};
-        for (const m of ['select', 'in', 'order', 'range', 'eq']) b[m] = () => b;
+        for (const m of ['select', 'in', 'order', 'range', 'eq', 'neq']) b[m] = () => b;
         b.then = (resolve: (r: unknown) => unknown) =>
           Promise.resolve(resolve({ data: null, error: { message: 'denied' } }));
         return b;

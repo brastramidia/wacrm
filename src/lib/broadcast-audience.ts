@@ -51,7 +51,8 @@ export function fetchTaggedContactIds(
       (slice, from, to) =>
         db
           .from('contact_tags')
-          .select('contact_id')
+          .select('contact_id, contacts!inner(channel)')
+          .neq('contacts.channel', 'instagram')
           .in('tag_id', slice)
           .order('id')
           .range(from, to),
@@ -69,7 +70,8 @@ export function fetchCustomFieldContactIds(
     const rows = await fetchAllPages<{ contact_id: string }>((from, to) => {
       let query = db
         .from('contact_custom_values')
-        .select('contact_id')
+        .select('contact_id, contacts!inner(channel)')
+        .neq('contacts.channel', 'instagram')
         .eq('custom_field_id', fieldId);
       if (operator === 'is') query = query.eq('value', value);
       else if (operator === 'is_not') query = query.neq('value', value);
@@ -178,7 +180,7 @@ export async function resolveAudienceContacts(
 ): Promise<Contact[]> {
   if (hasUnknownCountry(audience)) return [];
   const excluded = await fetchExcludedIds(db, audience);
-  const keep = (contact: Contact) => !excluded.has(contact.id);
+  const keep = (contact: Contact) => contact.channel !== 'instagram' && !excluded.has(contact.id);
 
   if (audience.type === 'all') {
     const pattern = phoneCountryLikePattern(audience.countryCode);
@@ -197,7 +199,7 @@ export async function resolveAudienceContacts(
     (id) => !excluded.has(id) && (!inCountry || inCountry.has(id)),
   );
   if (wanted.length === 0) return [];
-  return fetchContactsByIds(db, wanted);
+  return (await fetchContactsByIds(db, wanted)).filter(keep);
 }
 
 export async function countAudience(
@@ -223,7 +225,8 @@ export async function countAudience(
   if (audience.type === 'all') {
     const { count, error } = await db
       .from('contacts')
-      .select('id', { count: 'exact', head: true });
+      .select('id', { count: 'exact', head: true })
+      .neq('channel', 'instagram');
     if (error) throw new Error(`Failed to count contacts: ${error.message}`);
     const total = count ?? 0;
     const excluded = await fetchExcludedIds(db, audience);

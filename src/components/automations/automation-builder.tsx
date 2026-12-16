@@ -869,6 +869,15 @@ function TriggerCard({
                 {t(`triggers.${type}.hint`)}
               </p>
             </div>
+            <FieldBlock label={t("config.subjects.channel")}>
+              <select value={String(config.channel ?? "whatsapp")}
+                onChange={(e) => onConfigChange({ ...config, channel: e.target.value })}
+                className="w-full rounded-md border border-border bg-muted px-2 py-1.5 text-sm">
+                <option value="whatsapp">WhatsApp</option>
+                <option value="instagram">Instagram Direct</option>
+                <option value="all">WhatsApp + Instagram</option>
+              </select>
+            </FieldBlock>
             {type === "keyword_match" && (
               <KeywordMatchConfig
                 config={config as unknown as KeywordMatchTriggerConfig}
@@ -1333,13 +1342,23 @@ function ConditionEditor({
           onChange={(e) => set({ subject: e.target.value })}
           className="w-full rounded-md border border-border bg-muted px-2 py-1.5 text-sm text-foreground"
         >
+          <option value="channel">{t("config.subjects.channel")}</option>
           <option value="tag_presence">{t("config.subjects.tag_presence")}</option>
           <option value="contact_field">{t("config.subjects.contact_field")}</option>
           <option value="message_content">{t("config.subjects.message_content")}</option>
           <option value="time_of_day">{t("config.subjects.time_of_day")}</option>
         </select>
       </FieldBlock>
-      {subject !== "message_content" && (
+      {subject === "channel" && (
+        <select aria-label={t("config.subjects.channel")} value={String(cfg.operand ?? "")}
+          onChange={(e) => set({ operand: e.target.value })}
+          className="w-full rounded-md border border-border bg-muted px-2 py-1.5 text-sm">
+          <option value="" disabled>—</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="instagram">Instagram Direct</option>
+        </select>
+      )}
+      {subject !== "channel" && subject !== "message_content" && (
         <FieldBlock label={t("config.operandLabel")}>
           <Input
             placeholder={
@@ -1640,7 +1659,7 @@ function previewFor(
     }
     case "condition": {
       const subject = String(step.step_config.subject ?? "?")
-      const label = ["tag_presence", "contact_field", "message_content", "time_of_day"].includes(subject)
+      const label = ["channel", "tag_presence", "contact_field", "message_content", "time_of_day"].includes(subject)
         ? t(`config.subjects.${subject}`)
         : subject
       return t("preview.when", { subject: label })

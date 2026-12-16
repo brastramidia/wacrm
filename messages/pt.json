@@ -1,4 +1,27 @@
 {
+  "Direct": {
+    "all": "Todos",
+    "channels": "Canais de atendimento",
+    "connect": "Conectar",
+    "disconnect": "Desconectar",
+    "check": "Testar conexão",
+    "connected": "Conectado",
+    "offline": "Desconectado",
+    "attention": "Verifique a conexão",
+    "confirm": "Desconectar o Instagram e manter o histórico?",
+    "setup": "Configure o app do Instagram e a URL de retorno no servidor.",
+    "expired": "Autorização expirada. Conecte novamente.",
+    "permissions": "A Meta recusou a solicitação. Confira as permissões e a inscrição em mensagens.",
+    "network": "Falha de comunicação. Confira o histórico antes de reenviar.",
+    "database": "Confira a migration do Instagram e a conexão com o banco.",
+    "conflict": "Conta já vinculada. Desconecte antes de trocar de perfil.",
+    "state": "A sessão expirou. Tente novamente.",
+    "cancelled": "Autorização cancelada.",
+    "revoke": "Remova também o acesso do app no Instagram.",
+    "window": "A janela de 24 horas terminou. Aguarde uma nova mensagem do cliente.",
+    "length": "Use até 1.000 bytes de texto por mensagem.",
+    "paused": "Atendimento pausado."
+  },
   "LoginPage": {
     "titleAccept": "Entre para aceitar",
     "titleWelcome": "Bem-vindo de volta",
@@ -17,7 +40,7 @@
     "linkInvalid": "Não foi possível entrar com esse link. Se estava confirmando seu e-mail, ele já pode estar verificado — basta entrar abaixo. Para redefinir a senha, peça um novo link e abra-o no mesmo navegador em que o solicitou."
   },
   "Sidebar": {
-    "title": "Modelo de CRM para WhatsApp",
+    "title": "Loja Maria Cavalhieri",
     "primaryNav": "Principal",
     "dashboard": "Painel",
     "inbox": "Caixa de entrada",
@@ -1145,7 +1168,7 @@
   "Automations": {
     "list": {
       "title": "Automações",
-      "subtitle": "Crie fluxos de trabalho que reagem automaticamente a eventos do WhatsApp®.",
+      "subtitle": "Crie automações para o WhatsApp e o Instagram Direct.",
       "create": "Criar automação",
       "retry": "Tentar novamente",
       "templatesTitle": "Modelos para começar rápido",
@@ -1347,6 +1370,7 @@
         },
         "subjectLabel": "Critério",
         "subjects": {
+          "channel": "Canal de origem",
           "tag_presence": "Presença de tag",
           "contact_field": "Campo do contato",
           "message_content": "Conteúdo da mensagem",
@@ -2012,7 +2036,7 @@
       "profile": "Seu perfil",
       "security": "Login e segurança",
       "appearance": "Aparência",
-      "whatsapp": "WhatsApp",
+      "whatsapp": "Integrações",
       "templates": "Modelos",
       "quick-replies": "Respostas rápidas",
       "fields": "Campos e tags",

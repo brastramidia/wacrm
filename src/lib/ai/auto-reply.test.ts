@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   retrieveKnowledge: vi.fn(),
   generateReply: vi.fn(),
   engineSendText: vi.fn(),
+  sendDirect: vi.fn(),
   loadAccountMetaCredentials: vi.fn(),
   sendTypingIndicator: vi.fn(),
   state: {
@@ -21,6 +22,7 @@ const h = vi.hoisted(() => ({
   },
 }))
 
+vi.mock('@/lib/instagram/messages', () => ({sendDirect:h.sendDirect}))
 vi.mock('./config', () => ({ loadAiConfig: h.loadAiConfig }))
 vi.mock('./context', () => ({ buildConversationContext: h.buildConversationContext }))
 vi.mock('./knowledge', () => ({ retrieveKnowledge: h.retrieveKnowledge }))
@@ -137,6 +139,17 @@ beforeEach(() => {
 })
 
 describe('dispatchInboundToAiReply — eligibility gates', () => {
+  it('uses Direct only after opt-in and never sends WhatsApp typing indicators for Instagram', async () => {
+    await dispatchInboundToAiReply({...ARGS, channel:'instagram'})
+    expect(h.generateReply).not.toHaveBeenCalled()
+    h.loadAiConfig.mockResolvedValue(aiConfig({channels:['instagram']}))
+    h.state.autoResponders = [{id:'legacy-whatsapp'}]
+    await dispatchInboundToAiReply({...ARGS, channel:'instagram'})
+    expect(h.sendDirect).toHaveBeenCalledWith(expect.objectContaining({ai:true, text:'Hello!'}))
+    expect(h.sendTypingIndicator).not.toHaveBeenCalled()
+    expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+
   it('claims a slot and sends on the happy path', async () => {
     await dispatchInboundToAiReply(ARGS)
     expect(h.state.rpcCalls).toEqual([
